@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>江苏省智慧特检app</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black">
+		<!--标准mui.css-->
+		<link rel="stylesheet" type="text/css" href="css/mui/mui.min.css" />
+		<!--App自定义的css-->
+		<link rel="stylesheet" type="text/css" href="css/app/app.css" />
+		<link rel="stylesheet" type="text/css" href="css/app/pdf-read.css" />
+	</head>
+	<body>
+		<div class="mui-content">
+			<header class="mui-bar mui-bar-nav head">
+				<!-- <a class="mui-action-back mui-icon mui-icon-left-nav mui-pull-left"></a> -->
+				<h1 class="mui-title title">pdf预览</h1>
+			</header>
+			<div id="slider" class="mui-slider" >
+				<div id="scroll1" class="mui-scroll-wrapper">
+					<div class="mui-scroll">
+						<div class="mui-content">
+							<!-- <p id="totalNum" style="text-align: center;">共计0页</p> -->
+							<div class="img-div" id="img"></div>
+							<div class="nodata_content" id="noData" style="display: none;">
+								  <div class="nodata_pic_div">
+								    <img class="nodata_pic" src="img/nodata.png" alt="暂无数据">
+								  </div>
+								  <div class="nodata_lbl_div"> 暂无数据</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			
+		</div>
+		
+	</body>
+	<script src="js/mui/mui.min.js" type="text/javascript" charset="utf-8"></script>
+	<script src="js/jquery/jquery.min.js" type="text/javascript" charset="utf-8"></script>
+	<script src="js/pdf/pdf.js" type="text/javascript" charset="utf-8"></script>
+	<script src="js/pdf/pdf.worker.js" type="text/javascript" charset="utf-8"></script>
+	<script src="js/mui/mui.zoom.js" type="text/javascript" charset="utf-8"></script>
+	<script src="js/mui/mui.previewimage.js" type="text/javascript"></script>
+	<script type="text/javascript">
+		document.write("<script type='text/javascript' src='js/common.js?v=" + Date.now() + "'><\/script>");
+			document.write("<script type='text/javascript' src='js/getServerTime.js?v=" + Date.now() + "'><\/script>");
+	</script>
+	<script>
+		var url = getIssBaseUrl() + "webUploader/ftp/previewReportPdf";
+		var reportId = getQueryString("id");
+		// var reportId = '1911281312480396';
+		var mask = mui.createMask();
+		mask[0].innerHTML = '<span class="mui-spinner pos"></span>';
+		mask.show();
+		mui.init({
+			swipeBack:true //启用右滑关闭功能
+		});
+		(function($) {
+			$('.mui-scroll-wrapper').scroll({
+				indicators: true //是否显示滚动条
+			});
+		})(mui);
+		//接收传的设备信息
+		$(function() {
+			
+			var scale = 2;//缩放程度，约大图片越清晰，同时也越久
+			var totalNum =0;//总页数
+			// var pdfUrl = url+'?filePath='+ signedFnUrl +'&fileName='+ signedFn +'&storeModel=ftp';
+			var pdfUrl = url+ '?id='+reportId;
+			// var pdfUrl="http://192.168.102.199/zbiti-mobile/mobile/ftp/appPreviewFiles?filePath=inspectionFile/s/reportFile/2019/0725/&fileName=report_201907251640303514.pdf&storeModel=ftp";
+			if (reportId == undefined || reportId == null || reportId == "") {
+				mui("#img")[0].style ="display:none";
+				mui("#noData")[0].style ="display:block";
+			}
+			//此处路径为网络路径或者本地路径
+			//转为canvas
+			PDFJS.getDocument(pdfUrl).then(function(pdfFile) {
+				if(pdfFile) {
+					totalNum = pdfFile.numPages;
+					$("#totalNum").text("共计"+totalNum+"页");
+					for(var i = 1; i <= totalNum; i++) {
+						var canvas = document.createElement('canvas');
+						var cxt = canvas.getContext('2d');
+						$('#img').append('<img id="img_'+i+'" data-preview-src="" data-preview-group="1">')
+						openPage(pdfFile, i, cxt);
+					}
+					setTimeout(function(){
+						mask.close();
+						mui.previewImage();
+					},1000);
+				}
+			});
+			
+			function openPage(pdfFile, pageNumber, cxt) {
+				pdfFile.getPage(pageNumber).then(function(page) {
+					viewport = page.getViewport(scale); 
+					var canvas = cxt.canvas;
+					canvas.width = viewport.width;
+					canvas.height = viewport.height;
+					
+					var renderContext = {
+						canvasContext: cxt,
+						viewport: viewport
+					};					
+					
+					var renderTask = page.render(renderContext);
+					   
+				    renderTask.promise.then(function() {
+		  
+						$('#img_'+pageNumber).attr('src',canvas.toDataURL("image/png"))
+						
+						// $('#img').append(img); 
+						// $('#img').find(img).attr("data-preview-src","");//预览时的路径，不设置时默认为当前路径。
+						// $('#img').attr("data-preview-group","1");//给img分组
+						
+						// mui.previewImage();//此处可以在所有img控件添加完毕后再进行执行
+				    });
+				});
+				return;
+			};
+			
+		});
+		
+	</script>
+</html>
